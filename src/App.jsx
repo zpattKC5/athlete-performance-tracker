@@ -50,7 +50,7 @@ function AuthPage({ hasAccount, onAuthenticate, busy, error }) {
         <h2>{mode === 'register' ? 'Start your journey.' : 'Welcome back.'}</h2>
         <p className="form-intro">{mode === 'register' ? 'Create a private account on this device.' : 'Pick up where you left off.'}</p>
         <form onSubmit={e=>{e.preventDefault();onAuthenticate(mode,username,password);}} className="stack">
-          <FormField label="Username"><input autoComplete="username" required minLength="3" maxLength="24" value={username} onChange={e=>setUsername(e.target.value)} placeholder="e.g. runner_24"/></FormField>
+          <FormField label="Email address"><input autoComplete="username" required maxLength="254" value={username} onChange={e=>setUsername(e.target.value)} placeholder="e.g. athlete@example.com"/></FormField>
           <FormField label="Password"><input type="password" autoComplete={mode === 'register' ? 'new-password':'current-password'} required minLength={mode === 'register' ? 12:1} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode === 'register' ? 'At least 12 characters':'Enter your password'}/></FormField>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Create my account':'Sign in'} <span>→</span></button>
@@ -64,7 +64,7 @@ function AuthPage({ hasAccount, onAuthenticate, busy, error }) {
 
 function Dashboard({data,onSave,onLogout,busy,error,clearError}) {
   const [section,setSection] = useState('overview');
-  const [profile,setProfile] = useState(data.profile || {displayName:'',sport:'Running',level:'Recreational'});
+  const [profile,setProfile] = useState(data.profile || {displayName:'',sport:'Running',level:'Recreational',preferredUnits:'metric'});
   const [workout,setWorkout] = useState(initialWorkout);
   const [showSession,setShowSession] = useState(false);
   const [notice,setNotice] = useState('');
@@ -122,6 +122,7 @@ function Dashboard({data,onSave,onLogout,busy,error,clearError}) {
             <FormField label="Display name"><input required minLength="2" maxLength="60" value={profile.displayName} onChange={e=>setProfile({...profile,displayName:e.target.value})} placeholder="Your name"/></FormField>
             <FormField label="Primary sport"><input required maxLength="40" value={profile.sport} onChange={e=>setProfile({...profile,sport:e.target.value})} placeholder="e.g. Track & field"/></FormField>
             <FormField label="Experience level"><select value={profile.level} onChange={e=>setProfile({...profile,level:e.target.value})}><option>Recreational</option><option>High school</option><option>College</option><option>Competitive</option></select></FormField>
+            <FormField label="Preferred units"><select value={profile.preferredUnits || 'metric'} onChange={e=>setProfile({...profile,preferredUnits:e.target.value})}><option value="metric">Metric (km, kg)</option><option value="imperial">Imperial (mi, lb)</option></select></FormField>
             <div className="form-actions"><button disabled={busy} type="submit" className="btn btn-primary">Save profile →</button></div>
           </form>
         </>}

@@ -27,13 +27,14 @@ jobs:
       - name: Production build (includes JSX parse)
         run: npm run build
 
-  # Static Vite build: bypass the CLI project-settings lookup, which can
-  # fail for project-scoped credentials (vercel/vercel#17506).
+  # Deploy tracked application source via the Vercel REST API.
+  # This avoids the CLI project-settings lookup that failed after API auth passed.
   deploy:
     needs: quality
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: production
+    timeout-minutes: 10
     env:
       VERCEL_ORG_ID: team_LwV0e8ybyy5oMXMKfVkSpcbt
       VERCEL_PROJECT_ID: prj_HzgSGgxgp6ixaWHLlyCKsbQxegYg
@@ -44,46 +45,44 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Verify project API access
+      - name: Deploy tested source via Vercel API and verify readiness
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           node --input-type=module <<'JS'
-          const {VERCEL_TOKEN: token, VERCEL_PROJECT_ID: project, VERCEL_ORG_ID: team} = process.env;
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          const { VERCEL_TOKEN: token, VERCEL_ORG_ID: team, VERCEL_PROJECT_ID: project, GITHUB_SHA: sha, GITHUB_REPOSITORY: repo } = process.env;
           if (!token) throw new Error('VERCEL_TOKEN is not configured');
-          const response = await fetch('https://api.vercel.com/v9/projects/' + encodeURIComponent(project) + '?teamId=' + encodeURIComponent(team), {
-            headers: { Authorization: 'Bearer ' + token }
+          const query = '?teamId=' + encodeURIComponent(team);
+          const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+          async function request(path, body) {
+            const response = await fetch('https://api.vercel.com' + path, { headers, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30000) });
+            const data = await response.json();
+            if (!response.ok) throw new Error('Vercel API HTTP ' + response.status + ' (' + String(data.error?.code || 'unknown').replace(/[^a-zA-Z0-9_-]/g, '') + ')');
+            return data;
+          }
+          const settings = await request('/v9/projects/' + encodeURIComponent(project) + query);
+          if (settings.id !== project || settings.name !== 'athlete-performance-tracker') throw new Error('Unexpected deployment project');
+          const paths = execFileSync('git', ['ls-files', '-z', '--', 'index.html', 'package.json', 'package-lock.json', 'src/', 'public/'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+          if (!paths.includes('index.html') || !paths.includes('package.json') || !paths.includes('public/health.json')) throw new Error('Missing application files');
+          const files = paths.map(file => ({ file, data: readFileSync(file).toString('base64'), encoding: 'base64' }));
+          const deployment = await request('/v13/deployments' + query, {
+            name: settings.name, project, target: 'production', files,
+            projectSettings: { framework: 'vite', buildCommand: 'npm run build', installCommand: 'npm install', outputDirectory: 'dist', nodeVersion: '22.x', rootDirectory: null },
+            meta: { githubCommitSha: sha, githubCommitRef: 'main', githubRepo: repo, ciProvider: 'github-actions' }
           });
-          if (!response.ok) throw new Error('Vercel project API returned HTTP ' + response.status + '; check project token access');
-          const data = await response.json();
-          if (data.id !== project) throw new Error('Unexpected deployment target');
-          console.log('Verified access to the intended Vercel project.');
+          if (!deployment.id) throw new Error('Vercel did not return a deployment ID');
+          console.log('Created deployment ' + deployment.id);
+          for (let i = 0; i < 48; i++) {
+            const current = await request('/v13/deployments/' + encodeURIComponent(deployment.id) + query);
+            const state = current.readyState || current.state;
+            if (state === 'READY') { console.log('Production deployment READY: ' + current.id); process.exit(0); }
+            if (['ERROR', 'CANCELED', 'BLOCKED'].includes(state)) throw new Error('Deployment ended in state ' + state);
+            await new Promise(resolve => setTimeout(resolve, 10000));
+          }
+          throw new Error('Deployment readiness timed out');
           JS
-      - name: Install dependencies and Vercel CLI
-        run: |
-          npm install
-          npm install -g vercel@50.0.0
-      - name: Build and package static production output
-        run: |
-          npm run build
-          test -f dist/index.html
-          test -f dist/health.json
-          mkdir -p .vercel/output/static
-          cp -R dist/. .vercel/output/static/
-          node --input-type=module <<'JS'
-          import { writeFileSync } from 'node:fs';
-          writeFileSync('.vercel/project.json', JSON.stringify({
-            orgId: process.env.VERCEL_ORG_ID,
-            projectId: process.env.VERCEL_PROJECT_ID
-          }));
-          writeFileSync('.vercel/output/config.json', JSON.stringify({
-            version: 3
-          }));
-          JS
-      - name: Deploy production output
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
       - name: Verify public production health endpoint
         run: |
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 https://athlete-performance-tracker-omega.vercel.app/health.json -o /tmp/stride-health.json

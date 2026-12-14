@@ -26,7 +26,7 @@ Record (a) the page/section, (b) exact steps and inputs, (c) expected vs. actual
 | Goal progress seems unexpected | Metric strategy aggregates all sessions | Confirm metric and target; sessions/minutes/intensity are all-time in Sprint 3 |
 | Health JSON works but UI is blank | JS compilation or browser runtime failure | Review Vercel build logs and browser console |
 | GitHub checks fail | Failed test or Vite build | Run `npm install && npm test && npm run build`, fix and push a new PR |
-| New GitHub commits do not deploy | Vercel Git integration not authorized | Connect GitHub to Vercel and enable the project's production-branch integration or configure the deployment token secret in Actions |
+| New GitHub commits do not deploy | Vercel API authorization, build or health-check failure | Inspect the deployment job; verify the `VERCEL_TOKEN` secret and project/team scope without exposing the token |
 
 ## Automated QA
 
@@ -34,7 +34,7 @@ Record (a) the page/section, (b) exact steps and inputs, (c) expected vs. actual
 - Integration tests: `tests/integration.test.js` exercises registration, encrypted persistence, profile, sessions, goals, measurements, report generation, bad login and local deletion.
 - Failure paths include invalid dates, malformed metrics, missing account information, bad credentials and empty reports.
 - CI: runs tests, syntax checks and Vite production build on push/PR.
-- Deployment: currently performed through Vercel's deployment API; GitHub-to-Vercel integration needs a separate GitHub login connection and should be configured before claiming automatic deployment.
+- Deployment: GitHub Actions calls the Vercel REST API on main after quality checks pass, waits for READY, and validates the public health JSON. [Run #15](https://github.com/zpattKC5/athlete-performance-tracker/actions/runs/49221694194) passed all deployment steps. The CLI settings lookup was bypassed because it failed despite successful API authorization.
 
 ## Monitoring
 

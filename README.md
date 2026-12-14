@@ -26,7 +26,7 @@ Stride is a responsive, local-first React training tracker for athletes. It supp
 | 2 | KAN-13 | Dated performance measurements with chronological history |
 | 3 | KAN-10 | Date-range CSV report with spreadsheet formula protection |
 | 3 | KAN-11 | View personal data, export JSON, and delete local account with confirmation |
-| 3 | KAN-12 | Automated tests + build on PRs; static health signal and debugging notes (full deployment automation pending separate Git credential setup) |
+| 3 | KAN-12 | Automated tests and builds on PRs; GitHub Actions deployment on main, production health check, and debugging notes |
 
 ## Installation
 
@@ -71,7 +71,7 @@ Architecture is layered into presentation (`src/App.jsx`, `src/components/Advanc
 - **Unit tests:** Validation, calculations, statistics, goal progress, filtering, measurement ordering, CSV sanitation, and error cases. Files: `tests/core.test.js`, `tests/progress.test.js`, `tests/vault.test.js`.
 - **Integration tests:** `tests/integration.test.js` covers the local register → profile → session → goal → measurement → CSV/JSON export → sign-in workflow, plus account deletion and malformed inputs.
 - **GitHub Actions:** `.github/workflows/ci.yml` runs Node syntax checks, unit/integration tests, and a production build on pull requests and pushes to `main`.
-- **Vercel:** The site is published through direct Vercel API deployments using the code from the public repository. **GitHub-to-Vercel automated deployment is not connected**, because the Vercel account has no GitHub provider login connection. CI verifies code but does not currently deploy the build. To complete automatic deployment: in Vercel Settings → Git connect GitHub, authorize access to `zpattKC5/athlete-performance-tracker`, and attach the repo to the project, with `main` as the production branch. Confirm a new merge triggers an automatic production deployment. This requires an account-level action.
+- **Vercel:** After quality checks pass on a push to `main`, the deployment job uses the Vercel REST API to verify the intended project, publish the tracked application source, poll until the deployment is READY, and check the public `/health.json` endpoint. The workflow uses a privately configured `VERCEL_TOKEN` Actions secret and the project/team identifiers. No native Vercel Git integration is required. Verified by [successful run #15](https://github.com/zpattKC5/athlete-performance-tracker/actions/runs/49221694194). Required PR merge protection is a separate repository setting and has not been verified.
 - **Monitoring:** The static `/health.json` file and Vercel deployment/build status give basic availability signals. There is no backend health probe or real-user error monitoring.
 
 ## Technical limitations / security
@@ -92,7 +92,7 @@ Review [the full debugging guide](docs/DEBUGGING.md). Common checks:
 - **Wrong stats:** Check the selected summary period and each session's duration/intensity.
 - **No CSV:** Make sure dates are ordered and at least one workout falls within the export range.
 - **Data missing:** Confirm local browser storage was not cleared and private browsing is off.
-- **Deployment stale:** Inspect Vercel Deployments and compare the published commit SHA to main. Automatic Git integration is not yet authorized.
+- **Deployment stale:** Inspect Vercel Deployments and compare the published commit SHA to main. Review the deploy job for API access, build, readiness or health-check errors; confirm the token is present and scoped to the project team.
 - **Failed CI:** Open GitHub Actions job logs, reproduce locally and add a regression test.
 
 ## Agile history
@@ -100,7 +100,7 @@ Review [the full debugging guide](docs/DEBUGGING.md). Common checks:
 Sprint 1: [Epic KAN-1](https://5icertified15.atlassian.net/browse/KAN-1); feature-branch PRs #1–#5.
 Sprint 2: [Epic KAN-2](https://5icertified15.atlassian.net/browse/KAN-2).
 Sprint 3: [Epic KAN-3](https://5icertified15.atlassian.net/browse/KAN-3).
-PRs and Jira comment evidence document incremental development. Statuses should reflect the verified level of completion; incomplete deployment integration must not be represented as complete.
+PRs and Jira comment evidence document incremental development. Run #15 verifies automated production deployment and the static health endpoint. Browser acceptance testing and instructor access should be confirmed separately.
 
 ## Final testing checklist
 

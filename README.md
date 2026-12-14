@@ -10,11 +10,11 @@ Stride helps athletes capture their daily training and monitor their consistency
 
 ## Features
 
-- **KAN-4 — Local account registration / sign-in:** Create a unique local username and a password of at least 12 characters. The application encrypts the browser's athlete data using Web Crypto PBKDF2 key derivation and AES-GCM.
-- **KAN-5 — Athlete profile:** Add or edit a display name, primary sport and experience level.
+- **KAN-4 — Local account registration / sign-in:** Register using a valid email address and a password of at least 12 characters. The application encrypts the browser's athlete data using Web Crypto PBKDF2 key derivation and AES-GCM.
+- **KAN-5 — Athlete profile:** Add or edit a display name, primary sport, experience level, and preferred units (metric or imperial).
 - **KAN-6 — Training log:** Record workouts with date, activity, duration, intensity (1–10) and optional notes; see sessions chronologically; remove a session with confirmation.
 - **Overview:** Training count, cumulative minutes and average intensity.
-- **Validation:** Rejects invalid usernames, weak initial passwords, impossible/future dates, zero-duration sessions and out-of-range intensity.
+- **Validation:** Rejects invalid email addresses, weak initial passwords, impossible/future dates, zero-duration sessions and out-of-range intensity.
 - **Responsive UI:** Dashboard, training history, athlete profile and mobile layout.
 
 ## Run locally
@@ -41,7 +41,7 @@ The test runner is Node's built-in `node:test`. The tests verify domain validati
 ## First-time usage
 
 1. Open the live app in a modern browser with Web Crypto support.
-2. Choose **Create my account** and use an original username and 12+ character password.
+2. Choose **Create my account** and use a valid email address and 12+ character password.
 3. Open **Athlete profile**; enter a display name, sport and level, and save.
 4. Select **Training log → New session**; add the date, workout type, duration and intensity, then save.
 5. Return to **Overview** to see updated totals. Sign out and sign back in to unlock saved device-local records.
@@ -94,7 +94,7 @@ The initial deployment was published through the Vercel API from the repository'
 
 - **App won't start:** Check that Node.js is at least 22.12, then run `npm install` again.
 - **Build fails:** Run `npm test` and `npm run build` locally to inspect errors.
-- **Can't sign in:** Use the same username and password on the same browser/device where you registered.
+- **Can't sign in:** Use the same email address and password on the same browser/device where you registered.
 - **Saved workouts disappeared:** Confirm that you are in the same browser profile and have not cleared site data.
 - **Unable to save:** Ensure site storage is enabled and sufficient space is available.
 

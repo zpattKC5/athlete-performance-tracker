@@ -44,6 +44,7 @@ export function createVaultRepository(storage = globalThis.localStorage) {
     deleteAccount() { if (!loadRecord()) throw new Error('No local account to delete.'); storage.removeItem(KEY); return true; },
     async register(usernameInput, passwordInput) {
       const username = validateUsername(usernameInput);
+      if (!username.includes('@')) throw new Error('Enter a valid email address.');
       const password = validatePassword(passwordInput);
       if (loadRecord()) throw new Error('An account already exists in this browser.');
       const salt = cryptoApi.getRandomValues(new Uint8Array(16));

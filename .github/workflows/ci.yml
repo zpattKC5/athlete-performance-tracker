@@ -52,10 +52,10 @@ jobs:
         run: npm install -g vercel@50.0.0
       - name: Read Vercel project configuration
         if: env.VERCEL_TOKEN != ''
-        run: vercel pull --yes --environment=production
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build Vercel production output
         if: env.VERCEL_TOKEN != ''
-        run: vercel build --prod
+        run: vercel build --prod --token="$VERCEL_TOKEN"
       - name: Deploy production output
         if: env.VERCEL_TOKEN != ''
-        run: vercel deploy --prebuilt --prod
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"

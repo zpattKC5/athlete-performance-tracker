@@ -43,7 +43,6 @@ export function createVaultRepository(storage = globalThis.localStorage) {
     hasAccount() { return Boolean(loadRecord()); },
     async register(usernameInput, passwordInput) {
       const username = validateUsername(usernameInput);
-      if (!username.includes('@')) throw new Error('Enter a valid email address.');
       const password = validatePassword(passwordInput);
       if (loadRecord()) throw new Error('An account already exists in this browser.');
       const salt = cryptoApi.getRandomValues(new Uint8Array(16));

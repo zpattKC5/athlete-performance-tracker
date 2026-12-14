@@ -41,7 +41,6 @@ export function createVaultRepository(storage = globalThis.localStorage) {
   };
   return {
     hasAccount() { return Boolean(loadRecord()); },
-    deleteAccount() { if (!loadRecord()) throw new Error('No local account to delete.'); storage.removeItem(KEY); return true; },
     async register(usernameInput, passwordInput) {
       const username = validateUsername(usernameInput);
       const password = validatePassword(passwordInput);

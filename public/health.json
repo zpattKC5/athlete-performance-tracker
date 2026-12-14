@@ -1,0 +1,1 @@
+{"status":"ok","service":"stride-athlete-performance-tracker","healthType":"static-build-asset","note":"Validates that the deployed static files are reachable; not a live backend health check."}

@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { createVaultRepository } from './data/vaultRepository.js';
 import { validateProfile, validateSession } from './core/validation.js';
 import { makeSession, sortSessions, summarizeSessions, durationLabel } from './core/workouts.js';
-import {GoalsPanel, MeasurementsPanel, ReportsPanel, PrivacyPanel} from './components/Advanced.jsx';
-import {filterByDate} from './core/progress.js';
 
 const repository = createVaultRepository();
 const today = () => {
@@ -64,19 +62,13 @@ function AuthPage({ hasAccount, onAuthenticate, busy, error }) {
   </div>;
 }
 
-function Dashboard({data,onSave,onLogout,onDelete,busy,error,clearError}) {
+function Dashboard({data,onSave,onLogout,busy,error,clearError}) {
   const [section,setSection] = useState('overview');
   const [profile,setProfile] = useState(data.profile || {displayName:'',sport:'Running',level:'Recreational'});
   const [workout,setWorkout] = useState(initialWorkout);
   const [showSession,setShowSession] = useState(false);
   const [notice,setNotice] = useState('');
-  const [period,setPeriod] = useState('all');
-  const periodSessions = useMemo(()=>{
-    if(period==='all')return data.sessions;
-    const start=new Date(); start.setDate(start.getDate()-Number(period));
-    return filterByDate(data.sessions,start.toISOString().slice(0,10));
-  },[data.sessions,period]);
-  const stats = useMemo(()=>summarizeSessions(periodSessions),[periodSessions]);
+  const stats = useMemo(()=>summarizeSessions(data.sessions),[data.sessions]);
   const sorted = useMemo(()=>sortSessions(data.sessions),[data.sessions]);
   const name = data.profile?.displayName || data.username;
   const saveProfile = async e => {e.preventDefault(); try {const clean=validateProfile(profile); await onSave({...data,profile:clean});setNotice('Profile updated successfully.');clearError();setSection('overview');}catch(err){clearError();setNotice(err.message);} };
@@ -90,19 +82,14 @@ function Dashboard({data,onSave,onLogout,onDelete,busy,error,clearError}) {
         <button className={'nav-item '+(section==='overview'?'active':'')} onClick={()=>{setSection('overview');setNotice('');}}><Icon name="chart"/> Overview</button>
         <button className={'nav-item '+(section==='training'?'active':'')} onClick={()=>{setSection('training');setNotice('');}}><Icon name="activity"/> Training log</button>
         <button className={'nav-item '+(section==='profile'?'active':'')} onClick={()=>{setSection('profile');setNotice('');}}><Icon name="user"/> Athlete profile</button>
-        <button className={'nav-item '+(section==='goals'?'active':'')} onClick={()=>setSection('goals')}><Icon name="chart"/> Training goals</button>
-        <button className={'nav-item '+(section==='measurements'?'active':'')} onClick={()=>setSection('measurements')}><Icon name="activity"/> Measurements</button>
-        <button className={'nav-item '+(section==='reports'?'active':'')} onClick={()=>setSection('reports')}><Icon name="calendar"/> Reports</button>
-        <button className={'nav-item '+(section==='privacy'?'active':'')} onClick={()=>setSection('privacy')}><Icon name="shield"/> Privacy & data</button>
       </nav>
       <div className="sidebar-bottom"><div className="sidebar-private"><Icon name="shield" size={18}/><span>Stored privately on<br/>this device</span></div><button className="nav-item logout" onClick={onLogout}><Icon name="logout"/> Sign out</button></div>
     </aside>
     <div className="main-area">
-      <header className="topbar"><span>ATHLETE DASHBOARD <span className="topbar-slash">/</span> {section.charAt(0).toUpperCase()+section.slice(1)}</span><div className="avatar" title={name}>{name.slice(0,2).toUpperCase()}</div></header>
+      <header className="topbar"><span>ATHLETE DASHBOARD <span className="topbar-slash">/</span> {section==='overview'?'Overview':section==='training'?'Training log':'Athlete profile'}</span><div className="avatar" title={name}>{name.slice(0,2).toUpperCase()}</div></header>
       <main className="page-content">
         {section === 'overview' && <>
           <div className="page-heading"><div><span className="eyebrow"><span className="green-pip"/> YOUR PERFORMANCE HUB</span><h1>Keep showing up, <em>{name.split(' ')[0]}.</em></h1><p>Small steps add up. Here's your training at a glance.</p></div><button className="btn btn-primary" onClick={()=>{setSection('training');setShowSession(true);setNotice('');}}><Icon name="plus" size={17}/> Log a workout</button></div>
-          <div className="section-header"><label className="field">Summary period <select value={period} onChange={e=>setPeriod(e.target.value)}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
           <div className="stats-grid">
             <div className="stat-card"><div className="stat-top"><span>TOTAL SESSIONS</span><span className="stat-icon"><Icon name="activity"/></span></div><strong>{stats.workouts}</strong><small>Workouts logged</small></div>
             <div className="stat-card"><div className="stat-top"><span>TRAINING TIME</span><span className="stat-icon"><Icon name="clock"/></span></div><strong>{durationLabel(stats.totalMinutes)}</strong><small>Total time invested</small></div>
@@ -138,10 +125,6 @@ function Dashboard({data,onSave,onLogout,onDelete,busy,error,clearError}) {
             <div className="form-actions"><button disabled={busy} type="submit" className="btn btn-primary">Save profile →</button></div>
           </form>
         </>}
-        {section === 'goals' && <GoalsPanel data={data} onSave={onSave} busy={busy}/>}
-        {section === 'measurements' && <MeasurementsPanel data={data} onSave={onSave} busy={busy}/>}
-        {section === 'reports' && <ReportsPanel data={data}/>}
-        {section === 'privacy' && <PrivacyPanel data={data} onDelete={onDelete}/>}
         {(notice || error) && <div className={'toast '+(error?'error-toast':'')} role="status">{error || notice}<button onClick={()=>{setNotice('');clearError();}} aria-label="Dismiss message">×</button></div>}
       </main>
     </div>
@@ -175,6 +158,5 @@ export default function App() {
     catch(err){setError(err.message || 'Unable to save data.');throw err;}
     finally{setBusy(false);}
   };
-  const deleteAccount=()=>{repository.deleteAccount();setSession(null);setAccountExists(false);setError('');};
-  return session ? <Dashboard data={session.data} busy={busy} onSave={save} onDelete={deleteAccount} error={error} clearError={()=>setError('')} onLogout={()=>{setSession(null);setError('');}}/> : <AuthPage hasAccount={accountExists} onAuthenticate={authenticate} busy={busy} error={error}/>;
+  return session ? <Dashboard data={session.data} busy={busy} onSave={save} error={error} clearError={()=>setError('')} onLogout={()=>{setSession(null);setError('');}}/> : <AuthPage hasAccount={accountExists} onAuthenticate={authenticate} busy={busy} error={error}/>;
 }

@@ -1,25 +1,36 @@
 # Stride — Athlete Performance & Training Tracker
 
-**Sprint 1 MVP · Athlete Performance & Training Tracker**
+**Keystone College — SDLC Final Project (Sprints 1–3)**  
+**Developer:** Zion Patterson
 
-**Live app:** https://athlete-performance-tracker-omega.vercel.app  
-**Source code:** https://github.com/zpattKC5/athlete-performance-tracker  
-**Jira:** https://5icertified15.atlassian.net/jira/software/projects/KAN/boards/2
+- **Public source:** https://github.com/zpattKC5/athlete-performance-tracker
+- **Production URL:** https://athlete-performance-tracker-omega.vercel.app
+- **Jira sprint history:** https://5icertified15.atlassian.net/jira/software/projects/KAN/boards/2
+- **CI workflow:** [Sprint 3 Quality](.github/workflows/ci.yml)
+- **Detailed architecture:** [Sprint 3 Architecture](docs/ARCHITECTURE_SPRINT3.md)
+- **Debugging / monitoring:** [Debugging Guide](docs/DEBUGGING.md)
 
-Stride helps athletes capture their daily training and monitor their consistency. Sprint 1 focuses on a simple, functioning training journal rather than advanced sports analytics.
+## About the app
+Stride is a responsive, local-first React training tracker for athletes. It supports encrypted browser-local sign-in, workout history, training goals, performance measurements, reporting and personal-data controls. The design emphasizes fast workflows, clear validation, maintainable code, and testability. It is a coursework portfolio MVP, not a server-authenticated multi-user service.
 
-## Features
+## All delivered features
 
-- **KAN-4 — Local account registration / sign-in:** Create a unique local username and a password of at least 12 characters. The application encrypts the browser's athlete data using Web Crypto PBKDF2 key derivation and AES-GCM.
-- **KAN-5 — Athlete profile:** Add or edit a display name, primary sport and experience level.
-- **KAN-6 — Training log:** Record workouts with date, activity, duration, intensity (1–10) and optional notes; see sessions chronologically; remove a session with confirmation.
-- **Overview:** Training count, cumulative minutes and average intensity.
-- **Validation:** Rejects invalid usernames, weak initial passwords, impossible/future dates, zero-duration sessions and out-of-range intensity.
-- **Responsive UI:** Dashboard, training history, athlete profile and mobile layout.
+| Sprint | Jira story | Implementation |
+| --- | --- | --- |
+| 1 | KAN-4 | Register by valid email + password, sign in, sign out, encrypted local vault |
+| 1 | KAN-5 | Editable athlete profile including sport, level, and preferred units |
+| 1 | KAN-6 | Training session entry/history, notes, duration and intensity validation |
+| 2 | KAN-7 | Create, edit, complete and archive measurable training goals |
+| 2 | KAN-8 | Responsive dashboard with all-time/7/30/90-day summary |
+| 2 | KAN-9 | Workout history filtering by date range and activity |
+| 2 | KAN-13 | Dated performance measurements with chronological history |
+| 3 | KAN-10 | Date-range CSV report with spreadsheet formula protection |
+| 3 | KAN-11 | View personal data, export JSON, and delete local account with confirmation |
+| 3 | KAN-12 | Automated tests + build on PRs; static health signal and debugging notes (full deployment automation pending separate Git credential setup) |
 
-## Run locally
+## Installation
 
-Install Node.js 22.12+ and npm, then:
+Requirements: **Node.js >=22.12**, npm, modern browser (Web Crypto), browser storage enabled.
 
 ```bash
 git clone https://github.com/zpattKC5/athlete-performance-tracker.git
@@ -28,80 +39,73 @@ npm install
 npm run dev
 ```
 
-Open the local URL shown by Vite (typically http://localhost:5173). To test and build:
+Open the Vite URL printed in the terminal (usually http://localhost:5173).
 
 ```bash
-npm test
-npm run build
-npm run preview
+npm test             # business-logic, error-path, repository and integration tests
+npm run build        # production Vite bundle
+npm run preview      # serve compiled static app locally
 ```
 
-The test runner is Node's built-in `node:test`. The tests verify domain validation, successful session statistics and error cases, local account creation and unlock failures, and encrypted vault persistence. GitHub Actions runs the test suite and production build on pushes and pull requests.
+## User guide
 
-## First-time usage
+1. Register with an email address and a password containing at least 12 characters. The encrypted account is saved **only in this browser**.
+2. Set display name, sport, level and preferred units in **Athlete profile**.
+3. Record sessions with activity, date, duration, intensity and notes in **Training log**.
+4. Use **Overview** to see aggregate stats for all time or 7, 30 and 90 days.
+5. Add training targets in **Training goals**; complete/archive them as needed. Session count, total minutes and average intensity are calculated by metric strategies.
+6. Save dated tests (e.g. a sprint time or vertical jump) in **Measurements**.
+7. Use **Reports** to filter by date and activity and download the filtered-date CSV (activity text filtering applies to the preview; export uses the date range).
+8. Use **Privacy & data** to download a JSON copy or delete the local account. Account deletion permanently erases its browser vault.
 
-1. Open the live app in a modern browser with Web Crypto support.
-2. Choose **Create my account** and use an original username and 12+ character password.
-3. Open **Athlete profile**; enter a display name, sport and level, and save.
-4. Select **Training log → New session**; add the date, workout type, duration and intensity, then save.
-5. Return to **Overview** to see updated totals. Sign out and sign back in to unlock saved device-local records.
+## Design patterns (minimum 2)
 
-## Architecture
+**1. Repository Pattern** — `src/data/vaultRepository.js` isolates persistence, encryption and account access behind `register`, `login`, `save`, `deleteAccount`, and `hasAccount`. Injection of a storage object makes it independently testable. The UI never handles raw encrypted storage records.
 
-The app implements a **layered architecture** and the **Repository pattern**:
+**2. Strategy Pattern** — `src/core/progress.js` implements `METRIC_STRATEGIES` for session count, total training minutes and average intensity. `metricValue` selects a strategy by key. This lets the project add new performance metrics without branching throughout UI code.
 
-```text
-React UI (src/App.jsx)
-       |
-Business rules (src/core/validation.js, src/core/workouts.js)
-       |
-Encrypted repository (src/data/vaultRepository.js)
-       |
-Web Crypto + localStorage on this device
-```
+Architecture is layered into presentation (`src/App.jsx`, `src/components/Advanced.jsx`), pure core business logic (`src/core/`), and storage (`src/data/`). See [design justification](docs/ARCHITECTURE_SPRINT3.md).
 
-The repository abstraction isolates persistence from presentation and business rules; see [architecture decisions](docs/ARCHITECTURE.md). No third-party authentication or external database is used in this Sprint 1 build.
+## Tests and CI/CD
 
-## Professional Git workflow
+- **Unit tests:** Validation, calculations, statistics, goal progress, filtering, measurement ordering, CSV sanitation, and error cases. Files: `tests/core.test.js`, `tests/progress.test.js`, `tests/vault.test.js`.
+- **Integration tests:** `tests/integration.test.js` covers the local register → profile → session → goal → measurement → CSV/JSON export → sign-in workflow, plus account deletion and malformed inputs.
+- **GitHub Actions:** `.github/workflows/ci.yml` runs Node syntax checks, unit/integration tests, and a production build on pull requests and pushes to `main`.
+- **Vercel:** The site is published through direct Vercel API deployments using the code from the public repository. **GitHub-to-Vercel automated deployment is not connected**, because the Vercel account has no GitHub provider login connection. CI verifies code but does not currently deploy the build. To complete automatic deployment: in Vercel Settings → Git connect GitHub, authorize access to `zpattKC5/athlete-performance-tracker`, and attach the repo to the project, with `main` as the production branch. Confirm a new merge triggers an automatic production deployment. This requires an account-level action.
+- **Monitoring:** The static `/health.json` file and Vercel deployment/build status give basic availability signals. There is no backend health probe or real-user error monitoring.
 
-Development was performed on feature branches and merged through pull requests:
+## Technical limitations / security
 
-- [PR #1 — Initial architecture and domain logic](../../pull/1)
-- [PR #2 — Encrypted local account repository](../../pull/2)
-- [PR #3 — Athlete profile and workout logging UI](../../pull/3)
+- One local account per browser. No hosted authentication, identity provider, cross-device sync, account recovery or central database.
+- The password is not stored; AES-GCM encrypts records using a PBKDF2-derived key (Web Crypto). Encryption protects stored bytes, but device-local auth should not be treated as equivalent to a production server security boundary.
+- If browser storage is cleared or the password forgotten, data is unrecoverable.
+- Exporting CSV/JSON intentionally writes **unencrypted files** to the user's device; keep them private.
+- Goals apply to aggregate lifetime workouts; measuring goal-specific activity windows is future work.
+- Static `/health.json` proves asset availability only, not that the React application or account storage works.
+- Instructor Jira access must be granted by the project owner separately.
 
-The CI workflow and documentation are also version-controlled. Main is the production source branch.
+## Troubleshooting and debugging
 
-## Deployment
+Review [the full debugging guide](docs/DEBUGGING.md). Common checks:
+- **App won't start:** Verify Node >=22.12, then run `npm install`, `npm test`, `npm run build`.
+- **Sign-in fails:** Use the browser profile and email/password originally used to register.
+- **Wrong stats:** Check the selected summary period and each session's duration/intensity.
+- **No CSV:** Make sure dates are ordered and at least one workout falls within the export range.
+- **Data missing:** Confirm local browser storage was not cleared and private browsing is off.
+- **Deployment stale:** Inspect Vercel Deployments and compare the published commit SHA to main. Automatic Git integration is not yet authorized.
+- **Failed CI:** Open GitHub Actions job logs, reproduce locally and add a regression test.
 
-Built with **React + Vite** and published to Vercel:
+## Agile history
 
-https://athlete-performance-tracker-omega.vercel.app
+Sprint 1: [Epic KAN-1](https://5icertified15.atlassian.net/browse/KAN-1); feature-branch PRs #1–#5.
+Sprint 2: [Epic KAN-2](https://5icertified15.atlassian.net/browse/KAN-2).
+Sprint 3: [Epic KAN-3](https://5icertified15.atlassian.net/browse/KAN-3).
+PRs and Jira comment evidence document incremental development. Statuses should reflect the verified level of completion; incomplete deployment integration must not be represented as complete.
 
-The initial deployment was published through the Vercel API from the repository's current source files. **Continuous automatic deployment from GitHub to Vercel is not configured yet** because the Vercel account needs its separate GitHub login connection. The GitHub Actions workflow independently checks pushes and pull requests.
+## Final testing checklist
 
-## Privacy and known limitations
-
-- The app stores **one encrypted account per browser** and does not provide multi-device synchronization.
-- This is **local vault access**, not production-grade server-side authentication, and does not include email verification, password reset or account recovery.
-- Clearing browser data removes the vault permanently; if the password is forgotten, the data cannot be recovered.
-- Avoid storing confidential medical or injury details in the training notes.
-- The dashboard summarizes all workouts; advanced graphs, goals, workout search and exports are reserved for future sprints.
-- Browser storage may be limited in private/incognito mode.
-- Session deletion is permanent after confirmation.
-
-## Troubleshooting
-
-- **App won't start:** Check that Node.js is at least 22.12, then run `npm install` again.
-- **Build fails:** Run `npm test` and `npm run build` locally to inspect errors.
-- **Can't sign in:** Use the same username and password on the same browser/device where you registered.
-- **Saved workouts disappeared:** Confirm that you are in the same browser profile and have not cleared site data.
-- **Unable to save:** Ensure site storage is enabled and sufficient space is available.
-
-## Sprint 2 / 3 roadmap
-
-Sprint 2: Training goals, more detailed performance summaries, filtering, and optional server-side accounts.  
-Sprint 3: Expanded test coverage, secure production identity/storage, exports, accessibility review, and automated deployments.
-
-**Coursework:** Software Development Life Cycle — Sprint 1 MVP  
-**Developer:** Zion Patterson
+- Run `npm test` and `npm run build` on `main`.
+- Confirm the application loads at the production URL and `/health.json` returns HTTP 200.
+- Exercise valid and invalid inputs; confirm auth persistence, profile updates, goals, measurements, report export, and local deletion.
+- Check small-screen layout and browser developer tools.
+- Verify the repository is public and Jira is accessible to the instructor.

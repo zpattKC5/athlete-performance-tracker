@@ -4,7 +4,11 @@ import { validateProfile, validateSession } from './core/validation.js';
 import { makeSession, sortSessions, summarizeSessions, durationLabel } from './core/workouts.js';
 
 const repository = createVaultRepository();
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => {
+  const d = new Date();
+  const pad = value => String(value).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+};
 const initialWorkout = () => ({ date: today(), activity: 'Strength training', duration: '45', intensity: '6', notes: '' });
 
 function Icon({ name, size = 20 }) {

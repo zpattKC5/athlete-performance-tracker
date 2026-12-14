@@ -5,7 +5,8 @@ import { summarizeSessions, sortSessions, durationLabel } from '../src/core/work
 
 test('username validation normalizes and rejects invalid usernames', () => {
   assert.equal(validateUsername('  Runner_5 '), 'runner_5');
-  assert.throws(() => validateUsername('a!'), /Username/);
+  assert.throws(() => validateUsername('a!'), /valid email/);
+  assert.equal(validateUsername(' Athlete@Example.com '), 'athlete@example.com');
 });
 test('password validation rejects short values', () => {
   assert.equal(validatePassword('a-long-password'), 'a-long-password');

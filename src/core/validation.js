@@ -4,8 +4,8 @@
  */
 export function validateUsername(value) {
   const username = String(value ?? '').trim().toLowerCase();
-  if (!/^[a-z0-9_-]{3,24}$/.test(username)) {
-    throw new Error('Username must be 3–24 letters, numbers, underscores, or hyphens.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username) && !/^[a-z0-9_-]{3,24}$/.test(username)) {
+    throw new Error('Enter a valid email address or a previously registered local username.');
   }
   return username;
 }
@@ -24,6 +24,7 @@ export function validateProfile(input) {
   const displayName = String(input?.displayName ?? '').trim();
   const sport = String(input?.sport ?? '').trim();
   const level = String(input?.level ?? 'Recreational').trim();
+  const preferredUnits = String(input?.preferredUnits ?? 'metric').trim();
   if (displayName.length < 2 || displayName.length > 60) {
     throw new Error('Display name must be 2–60 characters.');
   }
@@ -33,7 +34,8 @@ export function validateProfile(input) {
   if (!['Recreational', 'High school', 'College', 'Competitive'].includes(level)) {
     throw new Error('Choose a valid experience level.');
   }
-  return { displayName, sport, level };
+  if (!['metric', 'imperial'].includes(preferredUnits)) throw new Error('Choose valid preferred units.');
+  return { displayName, sport, level, preferredUnits };
 }
 
 export function validateSession(input, today = new Date().toISOString().slice(0, 10)) {
